@@ -60,4 +60,50 @@ public class AyarOkuyucuTests
         try { Assert.Equal(15, AyarOkuyucu.Oku(yol).ZamanAsimiSaniye); }
         finally { File.Delete(yol); }
     }
+
+    [Fact]
+    public void Kaydet_Sonra_Oku_Ayni_Ayarlari_Verir()
+    {
+        string yol = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            var ayar = new UygulamaAyarlari
+            {
+                DeepLAnahtari = "test-anahtar",
+                LibreTranslateAdresi = "http://localhost:5000",
+                ZamanAsimiSaniye = 25,
+                SonKaynakDil = "autodetect",
+                SonHedefDil = "de"
+            };
+
+            Assert.True(AyarOkuyucu.Kaydet(ayar, yol));
+            var geri = AyarOkuyucu.Oku(yol);
+
+            Assert.Equal("test-anahtar", geri.DeepLAnahtari);
+            Assert.Equal("http://localhost:5000", geri.LibreTranslateAdresi);
+            Assert.Equal(25, geri.ZamanAsimiSaniye);
+            Assert.Equal("autodetect", geri.SonKaynakDil);
+            Assert.Equal("de", geri.SonHedefDil);
+        }
+        finally { File.Delete(yol); }
+    }
+
+    [Fact]
+    public void Yazilamayan_Yola_Kaydet_Exception_Yerine_False_Doner()
+    {
+        // Var olmayan bir klasöre yazılamaz.
+        string yol = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString(), "ayar.json");
+
+        Assert.False(AyarOkuyucu.Kaydet(new UygulamaAyarlari(), yol));
+    }
+
+    [Fact]
+    public void Kopyala_Asil_Ayari_Degistirmez()
+    {
+        var asil = new UygulamaAyarlari { ZamanAsimiSaniye = 15 };
+        var kopya = asil.Kopyala();
+        kopya.ZamanAsimiSaniye = 40;
+
+        Assert.Equal(15, asil.ZamanAsimiSaniye);
+    }
 }
