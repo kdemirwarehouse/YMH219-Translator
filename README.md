@@ -2,7 +2,7 @@
 
 # YMH219-Translator
 
-Çok dilli çeviri yapan, API kullanan bir Windows Forms uygulaması. Metni 12 dil arasında çevirir, dili otomatik algılayabilir, çeviri geçmişini saklar ve sonucu sesli okur. Çeviri için MyMemory (anahtarsız) ve isteğe bağlı olarak DeepL Free kullanılır.
+Çok dilli çeviri yapan, API kullanan bir Windows Forms uygulaması. Metni 12 dil arasında çevirir, dili otomatik algılayabilir, çeviri geçmişini saklar ve sonucu sesli okur. Çeviri için MyMemory (anahtarsız) kullanılır; isteğe bağlı olarak DeepL Free ve LibreTranslate eklenebilir.
 
 ## Teknolojiler
 
@@ -21,7 +21,9 @@ Başka NuGet paketi yoktur.
 ### API tercihi ve anahtarın saklanması
 
 - **MyMemory** varsayılan servistir: anahtar gerektirmez, uygulama kutudan çıktığı gibi çalışır.
-- **DeepL Free** isteğe bağlıdır ve API anahtarı ister. Anahtar tanımlıysa önce DeepL denenir, olmazsa MyMemory'ye geçilir.
+- **DeepL Free** isteğe bağlıdır ve API anahtarı ister.
+- **LibreTranslate** isteğe bağlıdır (açık kaynak; kendi sunucunuzun adresini girersiniz, sunucu istiyorsa anahtar da).
+- Zincir sırası: DeepL (anahtar varsa) → LibreTranslate (adres varsa) → MyMemory. Biri başarısız olursa sıradakine geçilir.
 - API anahtarı **kaynak koda yazılmaz**, çünkü repo herkese açıktır; anahtar GitHub'a giderse başkaları kotanızı kullanabilir. Bunun yerine:
   - Anahtar, repoda bulunmayan `ayarlar.local.json` dosyasına yazılır.
   - `.gitignore` bu dosyayı (`ayarlar.local.json`, `*.local.json`) hiç commit'e almaz.
@@ -42,16 +44,22 @@ Sonra iki yoldan biri:
 - **Visual Studio:** `Translator.slnx` dosyasını açın, başlangıç projesi `Translator.WinForms` olsun, **F5** ile çalıştırın.
 - **Komut satırı:** `dotnet run --project src/Translator.WinForms`
 
-### DeepL kullanmak (isteğe bağlı)
+### DeepL / LibreTranslate kullanmak (isteğe bağlı)
 
-1. [DeepL API Free](https://www.deepl.com/pro-api) hesabından anahtar alın.
+**Arayüzden:** ana penceredeki **⚙ Ayarlar** düğmesine basıp anahtarı / sunucu adresini girin. Değişiklik hemen geçerli olur ve uygulama klasöründeki `ayarlar.local.json` dosyasına yazılır.
+
+**Dosyadan:**
+
+1. [DeepL API Free](https://www.deepl.com/pro-api) hesabından anahtar alın (LibreTranslate için sunucu adresi yeterlidir).
 2. Repo kökündeki `ayarlar.ornek.json` dosyasını kopyalayıp adını `ayarlar.local.json` yapın.
-3. `DeepLAnahtari` alanına anahtarı yazın. İsterseniz `ZamanAsimiSaniye` değerini de değiştirin (varsayılan 15).
+3. İlgili alanları doldurun; kullanmadığınız servisi boş bırakın.
 4. Projeyi yeniden derleyip çalıştırın.
 
 ```json
 {
   "DeepLAnahtari": "buraya-anahtarinizi-yazin",
+  "LibreTranslateAdresi": "http://localhost:5000",
+  "LibreTranslateAnahtari": "",
   "ZamanAsimiSaniye": 15
 }
 ```
@@ -64,7 +72,9 @@ Dosya yoksa ya da bozuksa uygulama varsayılan ayarlarla (yalnızca MyMemory) ç
 - **Dili otomatik algılama:** kaynak dil olarak "Dili algıla" seçilebilir; algılanan dil sonuçta gösterilir.
 - Uzun metinleri otomatik parçalara bölüp sırayla çevirir; gerçek ilerleme ("Parça 2/5") gösterilir.
 - Çeviri sürerken arayüz donmaz; istenirse iptal edilebilir.
-- DeepL anahtarı varsa DeepL, sorun olursa MyMemory'ye otomatik geçiş (yedekleme).
+- Birden çok çeviri servisi (MyMemory, isteğe bağlı DeepL ve LibreTranslate); biri başarısız olursa sıradakine otomatik geçiş (yedekleme).
+- Ayarlar ekranı: anahtarlar, sunucu adresi ve zaman aşımı arayüzden girilir, yeniden başlatmaya gerek kalmaz.
+- Son seçilen diller bir sonraki açılışta hatırlanır.
 - "Diğer çeviriler" listesi (MyMemory önerileri); çift tıklayınca sonuca alınır.
 - Diller ve metinler ⇄ ile yer değiştirir; Ctrl+Enter ile çeviri yapılır.
 - Çeviri geçmişi (en fazla 200 kayıt, kopya yok): internetsiz geri yükleme, silme, temizleme, `.txt` / `.json` olarak dışa aktarma.
@@ -82,12 +92,13 @@ YMH219-Translator/
 │   ├── Translator.Core/            (iş mantığı, arayüzden bağımsız)
 │   │   ├── Modeller/               Dil, DilListesi, CeviriSonucu, CeviriKaydi
 │   │   ├── Hatalar/                HataTuru, CeviriHatasi
-│   │   ├── Servisler/              ICeviriServisi, MyMemory, DeepL, Parcali, Yedekli, Fabrika
+│   │   ├── Servisler/              ICeviriServisi, MyMemory, DeepL, LibreTranslate, Parcali, Yedekli, Fabrika
 │   │   ├── Metin/                  MetinBolucu
 │   │   ├── Ayarlar/                UygulamaAyarlari, AyarOkuyucu
 │   │   └── Gecmis/                 GecmisDeposu
 │   └── Translator.WinForms/        (sadece arayüz)
 │       ├── AnaForm (+ Designer)
+│       ├── AyarlarFormu (+ Designer)
 │       ├── Seslendirici.cs
 │       └── Program.cs
 └── tests/Translator.Tests/         (xunit testleri, sahte HTTP/servis ile)
@@ -101,7 +112,8 @@ Core, WinForms'a bağımlı değildir; arayüz sadece Core'u kullanır. Bağıml
 AnaForm
   └─ ParcaliCeviriServisi        uzun metni parçalar, parçaları sırayla gönderir
        └─ YedekliCeviriServisi   sırayla dener, biri başarısızsa diğerine geçer
-            ├─ DeepLCeviriServisi      (yalnızca API anahtarı varsa zincire eklenir)
+            ├─ DeepLCeviriServisi          (yalnızca API anahtarı varsa zincire eklenir)
+            ├─ LibreTranslateCeviriServisi (yalnızca sunucu adresi varsa zincire eklenir)
             └─ MyMemoryCeviriServisi
 ```
 
@@ -112,7 +124,7 @@ Hepsi aynı `ICeviriServisi` arayüzünü uyguladığı için form hangisiyle ko
 | Sınıf | Gösterdiği kavram |
 |---|---|
 | `ICeviriServisi` | Arayüz (soyutlama): her servisin uyduğu ortak sözleşme |
-| `MyMemoryCeviriServisi`, `DeepLCeviriServisi` | Çok biçimlilik: aynı arayüz, farklı gerçekleştirme |
+| `MyMemoryCeviriServisi`, `DeepLCeviriServisi`, `LibreTranslateCeviriServisi` | Çok biçimlilik: aynı arayüz, farklı gerçekleştirme |
 | `ParcaliCeviriServisi` | Decorator: başka bir servisi sarıp üzerine parçalama özelliği ekler |
 | `YedekliCeviriServisi` | Composite: birden çok servisi tek servis gibi gösterir |
 | `CeviriHatasi` + `HataTuru` | Kalıtım (`Exception`) ve hataya tür bilgisi ekleme |
@@ -154,22 +166,16 @@ dotnet test
 
 Testler gerçek internete çıkmaz; HTTP cevapları `SahteHandler` ile, servisler `SahteServis` ile taklit edilir. Kapsam:
 
-- **MyMemory / DeepL:** başarılı cevap, `responseStatus` sayı ve metin olarak, alternatifler, HTML entity çözme, hata eşlemeleri (bağlantı yok, 429, 403, 456, bozuk JSON), geçersiz girdide istek atılmaması.
+- **MyMemory / DeepL / LibreTranslate:** başarılı cevap, `responseStatus` sayı ve metin olarak, alternatifler, HTML entity çözme, hata eşlemeleri (bağlantı yok, 429, 403, 456, bozuk JSON), geçersiz girdide istek atılmaması.
 - **Dil algılama:** `detectedLanguage` (`en-GB`, `en`), alan yoksa `null`, hedefte "Dili algıla" seçilirse hata, DeepL dil kodu eşlemesi.
 - **MetinBolucu:** kısa metin tek parça, tüm parçalar ≤ 450 bayt, birleşince orijinal metin, Türkçe ve emoji gibi çok baytlı karakterler, boşluksuz uzun kelime.
 - **ParcaliCeviriServisi:** parçaların sırayla gidip birleşmesi, ilerleme bildirimi, algılanan dilin sonraki parçalara aktarılması.
 - **YedekliCeviriServisi:** hangi hatada sıradaki servise geçilir, hangi hatada (bağlantı yok, iptal) geçilmez, hepsi başarısızsa son hata.
-- **AyarOkuyucu:** dosya yok / bozuk JSON / geçerli dosya.
+- **AyarOkuyucu:** dosya yok / bozuk JSON / geçerli dosya, kaydedip geri okuma, yazılamayan yol.
 - **GecmisDeposu:** sıralama, kopya önleme, 200 sınırı, bozuk dosya yedeği, silme, dışa aktarma.
 - **Fabrika:** anahtara göre doğru servis zinciri.
 
 Her push'ta aynı derleme ve testler GitHub Actions ile otomatik çalışır.
-
-## Geliştirme notları
-
-- Ayarlar ekranı (DeepL anahtarını ve zaman aşımını arayüzden girme)
-- Son seçilen dillerin hatırlanması
-- Ek çeviri servisleri (`ICeviriServisi` arayüzü sayesinde yeni bir sınıf eklemek yeterli)
 
 ## Öğrenci
 
