@@ -8,4 +8,5 @@ public record CeviriSonucu(
     Dil HedefDil,
     string Saglayici,
     double? EslesmeOrani,
-    IReadOnlyList<string> Alternatifler);
+    IReadOnlyList<string> Alternatifler,
+    Dil? AlgilananDil = null);   // kaynak dil otomatikse API'nin bulduğu dil
