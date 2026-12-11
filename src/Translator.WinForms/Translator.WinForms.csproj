@@ -14,8 +14,10 @@
 
   <!-- Yerel ayar dosyası repo kökünde VARSA çıktı klasörüne kopyalanır; yoksa build bozulmaz. -->
   <ItemGroup>
-    <None Include="..\..\ayarlar.local.json" Link="ayarlar.local.json"
-          Condition="Exists('..\..\ayarlar.local.json')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\ayarlar.local.json" Link="ayarlar.local.json" Condition="Exists('..\..\ayarlar.local.json')" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Speech" Version="9.0.23" />
   </ItemGroup>
 
 </Project>
