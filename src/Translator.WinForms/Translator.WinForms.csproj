@@ -12,4 +12,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!-- Yerel ayar dosyası repo kökünde VARSA çıktı klasörüne kopyalanır; yoksa build bozulmaz. -->
+  <ItemGroup>
+    <None Include="..\..\ayarlar.local.json" Link="ayarlar.local.json"
+          Condition="Exists('..\..\ayarlar.local.json')" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
