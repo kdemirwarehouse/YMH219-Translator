@@ -66,7 +66,6 @@ public partial class AnaForm : Form
         btnDisaAktar.Click += (_, _) => GecmisiDisaAktar();
         btnSesliOku.Click += (_, _) => SesliOkuDurdur();
         _seslendirici.OkumaBitti += (_, _) => OkumaBittiGeldi();
-        // OLAYLAR-SONU
     }
 
     // "128 karakter · 140 bayt — ..." : API sınırı bayt cinsinden olduğu için ikisini de göstermek faydalı.
