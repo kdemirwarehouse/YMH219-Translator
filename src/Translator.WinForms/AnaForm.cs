@@ -62,6 +62,7 @@ public partial class AnaForm : Form
         lvGecmis.SizeChanged += (_, _) => colMetin.Width = Math.Max(150, lvGecmis.ClientSize.Width - colTarih.Width - colDiller.Width - 4);
         btnGecmisSil.Click += (_, _) => SeciliGecmisiSil();
         btnGecmisiTemizle.Click += (_, _) => GecmisiTemizle();
+        btnDisaAktar.Click += (_, _) => GecmisiDisaAktar();
         // OLAYLAR-SONU
     }
 
@@ -417,5 +418,41 @@ public partial class AnaForm : Form
         _gecmis.Temizle();
         GecmisiYenile();
         Durum("Geçmiş temizlendi.");
+    }
+
+    // ---------- Dışa aktarma ----------
+
+    // Geçmişi seçilen uzantıya göre .txt ya da .json olarak kaydeder (yazma işi GecmisDeposu'nda).
+    private void GecmisiDisaAktar()
+    {
+        if (_gecmis.Kayitlar.Count == 0)
+        {
+            Durum("Dışa aktarılacak kayıt yok.", uyari: true);
+            return;
+        }
+
+        using var pencere = new SaveFileDialog
+        {
+            Title = "Geçmişi dışa aktar",
+            Filter = "Metin dosyası (*.txt)|*.txt|JSON dosyası (*.json)|*.json",
+            FileName = "ceviri-gecmisi",
+            AddExtension = true,
+            DefaultExt = "txt"
+        };
+        if (pencere.ShowDialog(this) != DialogResult.OK) return;
+
+        try
+        {
+            if (Path.GetExtension(pencere.FileName).Equals(".json", StringComparison.OrdinalIgnoreCase))
+                _gecmis.JsonOlarakDisaAktar(pencere.FileName);
+            else
+                _gecmis.TxtOlarakDisaAktar(pencere.FileName);
+
+            Durum("Geçmiş dışa aktarıldı: " + pencere.FileName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Durum("Dosya yazılamadı. Başka bir konum seçmeyi deneyin.", uyari: true);
+        }
     }
 }
