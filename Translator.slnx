@@ -3,4 +3,7 @@
     <Project Path="src/Translator.Core/Translator.Core.csproj" />
     <Project Path="src/Translator.WinForms/Translator.WinForms.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Translator.Tests/Translator.Tests.csproj" />
+  </Folder>
 </Solution>
