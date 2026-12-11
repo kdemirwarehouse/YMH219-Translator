@@ -60,7 +60,7 @@ public partial class AnaForm : Form
         tlpKaynak.SizeChanged += (_, _) => lblSayac.MaximumSize = new Size(Math.Max(100, tlpKaynak.Width - 12), 0);
         tlpSonuc.SizeChanged += (_, _) => lblBilgi.MaximumSize = new Size(Math.Max(100, tlpSonuc.Width - 12), 0);
         lvGecmis.DoubleClick += (_, _) => GecmistenYukle();
-        lvGecmis.SizeChanged += (_, _) => colMetin.Width = Math.Max(150, lvGecmis.ClientSize.Width - colTarih.Width - colDiller.Width - 4);
+        lvGecmis.SizeChanged += (_, _) => colMetin.Width = Math.Max(150, lvGecmis.ClientSize.Width - colTarih.Width - colDiller.Width - SystemInformation.VerticalScrollBarWidth - 4);
         btnGecmisSil.Click += (_, _) => SeciliGecmisiSil();
         btnGecmisiTemizle.Click += (_, _) => GecmisiTemizle();
         btnDisaAktar.Click += (_, _) => GecmisiDisaAktar();
