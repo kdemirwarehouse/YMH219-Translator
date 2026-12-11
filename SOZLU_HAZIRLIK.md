@@ -4,7 +4,7 @@ Kısa çalışma notu: her sınıf "ne yapar, neden böyle" ve sık sorulacak so
 
 ## Büyük resim
 
-Kullanıcı Çevir'e basar → `AnaForm` metni `ParcaliCeviriServisi`'ne verir → o, metni parçalayıp `YedekliCeviriServisi`'ne gönderir → o, sırayla DeepL (anahtar varsa) ve MyMemory'yi dener → sonuç `CeviriSonucu` olarak formun ekranına ve geçmişe gider. İş mantığı `Translator.Core`'dadır, form sadece ekranı yönetir.
+Kullanıcı Çevir'e basar → `AnaForm` metni `ParcaliCeviriServisi`'ne verir → o, metni parçalayıp `YedekliCeviriServisi`'ne gönderir → o, sırayla DeepL (anahtar varsa), LibreTranslate (adres varsa) ve MyMemory'yi dener → sonuç `CeviriSonucu` olarak formun ekranına ve geçmişe gider. İş mantığı `Translator.Core`'dadır, form sadece ekranı yönetir.
 
 ## Sınıflar
 
@@ -24,14 +24,16 @@ Kullanıcı Çevir'e basar → `AnaForm` metni `ParcaliCeviriServisi`'ne verir �
 - `DeepLCeviriServisi`: POST isteği, anahtar `Authorization` başlığında. Dil kodlarını DeepL biçimine çevirir (hedefte `EN-US`, `PT-PT`). Desteklenmeyen dilde `GecersizGirdi` verir ki yedekleyici diğer servise geçsin.
 - `ParcaliCeviriServisi` (decorator): başka bir `ICeviriServisi`'ni sarar. Uzun metni böler, parçaları sırayla gönderir, sonuçları birleştirir. Parça başındaki/sonundaki boşluk ve satır sonlarını API'ye göndermez ama sonuca geri koyar.
 - `YedekliCeviriServisi` (composite): servis listesini tek servis gibi gösterir. İnternet yoksa (`BaglantiYok`) ve iptalde diğerini denemez, çünkü anlamsız; diğer hatalarda sıradakine geçer.
-- `CeviriServisiFabrikasi`: ayarlara bakıp zinciri kurar. Tek `HttpClient` burada oluşur. Anahtar yoksa DeepL hiç oluşturulmaz.
+- `LibreTranslateCeviriServisi`: açık kaynak LibreTranslate sunucusuna POST atar (`q`, `source`, `target`, isteğe bağlı `api_key`). Üçüncü bir `ICeviriServisi` gerçekleştirmesidir: yeni servis eklemek mevcut sınıflara dokunmadan mümkün oldu, bu arayüzün kazancıdır. Çince için `zh` kodunu kullanır.
+- `CeviriServisiFabrikasi`: ayarlara bakıp zinciri kurar. Tek `HttpClient` burada oluşur. DeepL anahtarı ya da LibreTranslate adresi yoksa/geçersizse o servis hiç oluşturulmaz. Ayarlar değişince form bu fabrikayı yeniden çağırıp zinciri tazeler.
 
 **Diğer Core sınıfları**
 - `MetinBolucu` (static): UTF-8 bayta göre böler: önce cümle, sonra kelime, sonra karakter. `Rune` kullandığı için `ğ` veya emoji ortadan bölünmez. Parçalar birleşince metin birebir aynıdır.
-- `UygulamaAyarlari` / `AyarOkuyucu`: `ayarlar.local.json`'ı okur. Dosya yoksa ya da bozuksa varsayılan döner; asla exception fırlatmaz, çünkü ayar yüzünden uygulama açılmamamalı.
+- `UygulamaAyarlari` / `AyarOkuyucu`: `ayarlar.local.json`'ı okur ve yazar. `Oku` dosya yoksa ya da bozuksa varsayılan döner, asla exception fırlatmaz (ayar yüzünden uygulama açılmamamalı). `Kaydet` başarıyı `bool` ile bildirir. Son seçilen diller de bu dosyada tutulur.
 - `GecmisDeposu`: geçmişi JSON dosyasında tutar. En fazla 200 kayıt, aynı metin + dil çifti tekrar gelirse kopya yerine öne alır. Dosya yolu dışarıdan geldiği için testte geçici klasör kullanılır. Önce `.tmp` dosyasına yazıp taşır; yazarken kapanırsa eski dosya bozulmaz.
 
 **WinForms**
+- `AyarlarFormu`: anahtar, sunucu adresi ve zaman aşımını alıp doğrulayan pencere. Asıl ayarların kopyası üzerinde çalışır, Vazgeç denirse hiçbir şey bozulmaz; dosyaya yazmayı kendisi yapmaz.
 - `AnaForm`: sadece arayüz. Servisleri kendisi üretmez, constructor'dan alır. Çeviri `async` çalışır, iptal `CancellationTokenSource` iledir.
 - `Seslendirici`: `SpeechSynthesizer`'ı sarmalar (kapsülleme), hedef dile uygun kurulu ses arar. `IDisposable` çünkü sentezleyici sistem kaynağı tutar.
 - `Program`: ayarları okur, servis zincirini ve geçmiş deposunu kurar, forma verir. Yakalanmamış hatalar için son çare yakalayıcıları da burada.
