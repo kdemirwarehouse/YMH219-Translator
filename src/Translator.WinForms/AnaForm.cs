@@ -18,6 +18,7 @@ public partial class AnaForm : Form
     private CancellationTokenSource? _iptalKaynagi;   // çeviri sürerken doludur
     private CeviriSonucu? _sonSonuc;                    // ekrandaki son çeviri
     private bool _kapaniyor;
+    private bool _okunuyor;
 
     // Servisleri form kendisi üretmez; Program.cs oluşturup verir.
     public AnaForm(ParcaliCeviriServisi servis, GecmisDeposu gecmis, Seslendirici seslendirici)
@@ -63,6 +64,8 @@ public partial class AnaForm : Form
         btnGecmisSil.Click += (_, _) => SeciliGecmisiSil();
         btnGecmisiTemizle.Click += (_, _) => GecmisiTemizle();
         btnDisaAktar.Click += (_, _) => GecmisiDisaAktar();
+        btnSesliOku.Click += (_, _) => SesliOkuDurdur();
+        _seslendirici.OkumaBitti += (_, _) => OkumaBittiGeldi();
         // OLAYLAR-SONU
     }
 
@@ -453,6 +456,59 @@ public partial class AnaForm : Form
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Durum("Dosya yazılamadı. Başka bir konum seçmeyi deneyin.", uyari: true);
+        }
+    }
+
+    // ---------- Sesli okuma ----------
+
+    // Buton hem başlatır hem durdurur: okuma sürerken "■ Durdur" yazar.
+    private void SesliOkuDurdur()
+    {
+        if (_okunuyor)
+        {
+            _seslendirici.Durdur();   // bitince OkumaBitti olayı butonu eski haline getirir
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(txtSonuc.Text))
+        {
+            Durum("Okunacak bir çeviri yok.", uyari: true);
+            return;
+        }
+
+        // Çeviri hedef dilde olduğu için ses de hedef dile göre seçilir.
+        Dil dil = _sonSonuc?.HedefDil ?? (Dil)cmbHedef.SelectedItem!;
+        try
+        {
+            bool sesVar = _seslendirici.OkuAsync(txtSonuc.Text, dil);
+            _okunuyor = true;
+            btnSesliOku.Text = "■ Durdur";
+
+            if (!sesVar)
+                Durum("Bu dil için Windows'ta ses yüklü değil; Ayarlar > Zaman ve dil > Konuşma'dan ekleyebilirsiniz.", uyari: true);
+        }
+        catch (Exception)
+        {
+            // Konuşma motoru yoksa ya da hata verirse uygulama çalışmaya devam eder.
+            Durum("Sesli okuma şu an kullanılamıyor.", uyari: true);
+        }
+    }
+
+    // Seslendirici olayı arka plan iş parçacığından gelebilir; arayüze güvenli şekilde aktarılır.
+    private void OkumaBittiGeldi()
+    {
+        if (_kapaniyor || !IsHandleCreated) return;
+        try
+        {
+            BeginInvoke(() =>
+            {
+                _okunuyor = false;
+                btnSesliOku.Text = "🔊 Sesli Oku";
+            });
+        }
+        catch (InvalidOperationException)
+        {
+            // Form tam bu sırada kapandı; yapılacak bir şey yok.
         }
     }
 }
