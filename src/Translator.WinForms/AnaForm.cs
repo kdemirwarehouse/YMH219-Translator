@@ -30,6 +30,7 @@ public partial class AnaForm : Form
         DilleriDoldur();
         OlaylariBagla();
         SayaciGuncelle();
+        GecmisiYenile();
     }
 
     // Kaynak listesinde "Dili algıla" var, hedef listesinde yok. Varsayılan: Türkçe -> English.
@@ -57,6 +58,10 @@ public partial class AnaForm : Form
         pnlHata.SizeChanged += (_, _) => lblHata.MaximumSize = new Size(Math.Max(100, pnlHata.Width - btnTekrarDene.Width - 20), 0);
         tlpKaynak.SizeChanged += (_, _) => lblSayac.MaximumSize = new Size(Math.Max(100, tlpKaynak.Width - 12), 0);
         tlpSonuc.SizeChanged += (_, _) => lblBilgi.MaximumSize = new Size(Math.Max(100, tlpSonuc.Width - 12), 0);
+        lvGecmis.DoubleClick += (_, _) => GecmistenYukle();
+        lvGecmis.SizeChanged += (_, _) => colMetin.Width = Math.Max(150, lvGecmis.ClientSize.Width - colTarih.Width - colDiller.Width - 4);
+        btnGecmisSil.Click += (_, _) => SeciliGecmisiSil();
+        btnGecmisiTemizle.Click += (_, _) => GecmisiTemizle();
         // OLAYLAR-SONU
     }
 
@@ -107,6 +112,7 @@ public partial class AnaForm : Form
             CeviriSonucu sonuc = await _servis.CevirAsync(metin, kaynak, hedef, ilerleme, _iptalKaynagi.Token);
             if (_kapaniyor) return;
             SonucuGoster(sonuc);
+            GecmiseEkle(sonuc);
         }
         catch (CeviriHatasi hata) when (hata.Tur == HataTuru.Iptal)
         {
@@ -310,5 +316,106 @@ public partial class AnaForm : Form
     {
         lblDurum.Text = mesaj;
         lblDurum.ForeColor = uyari ? Color.DarkOrange : SystemColors.ControlText;
+    }
+
+    // ---------- Geçmiş paneli ----------
+
+    // Başarılı çeviriyi geçmişe ekler (dosyaya yazma GecmisDeposu'nun işi) ve listeyi tazeler.
+    private void GecmiseEkle(CeviriSonucu sonuc)
+    {
+        _gecmis.Ekle(new CeviriKaydi
+        {
+            Tarih = DateTime.Now,
+            // Dil algılandıysa gerçek dil kaydedilir; böylece geri yüklemede doğru dil seçilir.
+            KaynakDilKodu = sonuc.AlgilananDil?.Kod ?? sonuc.KaynakDil.Kod,
+            HedefDilKodu = sonuc.HedefDil.Kod,
+            KaynakMetin = sonuc.KaynakMetin,
+            CevrilmisMetin = sonuc.CevrilmisMetin,
+            Saglayici = sonuc.Saglayici
+        });
+        GecmisiYenile();
+    }
+
+    // ListView'i depodaki kayıtlarla yeniden doldurur; her satırın Tag'ine kaydın kendisi konur.
+    private void GecmisiYenile()
+    {
+        lvGecmis.BeginUpdate();
+        lvGecmis.Items.Clear();
+        foreach (CeviriKaydi k in _gecmis.Kayitlar)
+        {
+            string ozet = k.KaynakMetin.ReplaceLineEndings(" ");
+            if (ozet.Length > 100) ozet = ozet.Substring(0, 100) + "…";
+
+            lvGecmis.Items.Add(new ListViewItem(new[]
+            {
+                k.Tarih.ToString("dd.MM.yyyy HH:mm"),
+                $"{k.KaynakDilKodu} → {k.HedefDilKodu}",
+                ozet
+            })
+            { Tag = k });
+        }
+        lvGecmis.EndUpdate();
+    }
+
+    private CeviriKaydi? SeciliKayit() =>
+        lvGecmis.SelectedItems.Count > 0 ? lvGecmis.SelectedItems[0].Tag as CeviriKaydi : null;
+
+    // Çift tıklanan geçmiş satırını internete çıkmadan ekrana geri yükler.
+    private void GecmistenYukle()
+    {
+        CeviriKaydi? k = SeciliKayit();
+        if (k == null) return;
+
+        if (_iptalKaynagi != null)
+        {
+            Durum("Çeviri sürerken geçmişten yükleme yapılamaz.", uyari: true);
+            return;
+        }
+
+        Dil kaynak = DilListesi.KoddanBul(k.KaynakDilKodu) ?? Dil.Otomatik;
+        Dil? hedef = DilListesi.KoddanBul(k.HedefDilKodu);
+
+        cmbKaynak.SelectedItem = kaynak;
+        if (hedef != null) cmbHedef.SelectedItem = hedef;
+        txtKaynak.Text = k.KaynakMetin;
+        txtSonuc.Text = k.CevrilmisMetin.ReplaceLineEndings();
+
+        SonucuSifirla();
+        HataTemizle();
+        if (hedef != null)
+            _sonSonuc = new CeviriSonucu(k.KaynakMetin, k.CevrilmisMetin, kaynak, hedef, k.Saglayici, null, new List<string>());
+        lblBilgi.Text = "Geçmişten yüklendi · Çeviren: " + k.Saglayici;
+        Durum("Geçmişten yüklendi (internet gerekmez).");
+    }
+
+    private void SeciliGecmisiSil()
+    {
+        CeviriKaydi? k = SeciliKayit();
+        if (k == null)
+        {
+            Durum("Silmek için geçmişten bir kayıt seçin.", uyari: true);
+            return;
+        }
+        _gecmis.Sil(k);
+        GecmisiYenile();
+        Durum("Kayıt silindi.");
+    }
+
+    // Geri alınamayacağı için önce onay sorulur.
+    private void GecmisiTemizle()
+    {
+        if (_gecmis.Kayitlar.Count == 0)
+        {
+            Durum("Geçmiş zaten boş.");
+            return;
+        }
+
+        DialogResult cevap = MessageBox.Show("Tüm çeviri geçmişi silinecek. Emin misiniz?", "Geçmişi temizle",
+            MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+        if (cevap != DialogResult.Yes) return;
+
+        _gecmis.Temizle();
+        GecmisiYenile();
+        Durum("Geçmiş temizlendi.");
     }
 }
