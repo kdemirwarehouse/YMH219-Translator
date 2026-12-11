@@ -29,7 +29,9 @@ public class MyMemoryCeviriServisi : ICeviriServisi
         // Girdi kontrolleri: hatalıysa hiç istek atılmaz.
         if (string.IsNullOrWhiteSpace(metin))
             throw new CeviriHatasi(HataTuru.GecersizGirdi, "Çevrilecek bir metin girin.");
-        if (kaynak.Kod == hedef.Kod)
+        if (hedef == Dil.Otomatik)
+            throw new CeviriHatasi(HataTuru.GecersizGirdi, "Hedef dil olarak 'Dili algıla' seçilemez.");
+        if (kaynak != Dil.Otomatik && kaynak.Kod == hedef.Kod)
             throw new CeviriHatasi(HataTuru.GecersizGirdi, "Kaynak ve hedef dil aynı olamaz.");
         if (Encoding.UTF8.GetByteCount(metin) > EnFazlaBayt)
             throw new CeviriHatasi(HataTuru.GecersizGirdi, "Metin çok uzun. En fazla 500 bayt çevrilebilir.");
@@ -92,9 +94,15 @@ public class MyMemoryCeviriServisi : ICeviriServisi
                 throw new CeviriHatasi(HataTuru.ServisHatasi, "Çeviri servisi hata verdi (kod " + durum + ").");
 
             ceviri = WebUtility.HtmlDecode(ceviri);
+
+            // Kaynak otomatikse MyMemory algıladığı dili detectedLanguage alanında bildirebilir (yoksa null kalır).
+            Dil? algilanan = null;
+            if (kaynak == Dil.Otomatik && veri.TryGetProperty("detectedLanguage", out JsonElement al)
+                && al.ValueKind == JsonValueKind.String)
+                algilanan = DilListesi.KoddanBul(al.GetString());
             double? eslesme = veri.TryGetProperty("match", out JsonElement m) ? OndalikOku(m) : null;
 
-            return new CeviriSonucu(metin, ceviri, kaynak, hedef, Ad, eslesme, AlternatifleriBul(kok, ceviri));
+            return new CeviriSonucu(metin, ceviri, kaynak, hedef, Ad, eslesme, AlternatifleriBul(kok, ceviri), algilanan);
         }
         catch (JsonException ex)
         {
