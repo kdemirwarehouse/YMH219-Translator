@@ -52,6 +52,11 @@ public partial class AnaForm : Form
         lstAlternatifler.DoubleClick += (_, _) => AlternatifiSec();
         KeyDown += AnaForm_KeyDown;
         FormClosing += AnaForm_FormClosing;
+        btnTekrarDene.Click += async (_, _) => await CevirAsync();
+        // Etiketler uzun metinde alt satıra insin diye azami genişlikleri panele göre ayarlanır.
+        pnlHata.SizeChanged += (_, _) => lblHata.MaximumSize = new Size(Math.Max(100, pnlHata.Width - btnTekrarDene.Width - 20), 0);
+        tlpKaynak.SizeChanged += (_, _) => lblSayac.MaximumSize = new Size(Math.Max(100, tlpKaynak.Width - 12), 0);
+        tlpSonuc.SizeChanged += (_, _) => lblBilgi.MaximumSize = new Size(Math.Max(100, tlpSonuc.Width - 12), 0);
         // OLAYLAR-SONU
     }
 
@@ -87,9 +92,11 @@ public partial class AnaForm : Form
         }
         if (!NetworkInterface.GetIsNetworkAvailable())
         {
-            Durum("İnternet bağlantısı yok. Bağlantınızı kontrol edin.", uyari: true);
+            HataGoster("İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.", tekrarDene: true);
             return;
         }
+
+        HataTemizle();
 
         _iptalKaynagi = new CancellationTokenSource();
         CeviriDurumunuAyarla(suruyor: true, parcaSayisi: MetinBolucu.Bol(metin).Count);
@@ -101,15 +108,24 @@ public partial class AnaForm : Form
             if (_kapaniyor) return;
             SonucuGoster(sonuc);
         }
+        catch (CeviriHatasi hata) when (hata.Tur == HataTuru.Iptal)
+        {
+            if (_kapaniyor) return;
+            Durum("Çeviri iptal edildi.");   // kullanıcı istedi, hata sayılmaz
+        }
         catch (CeviriHatasi hata)
         {
             if (_kapaniyor) return;
-            Durum(hata.Message, uyari: true);
+            // Geçici sorunlarda "Tekrar dene" sunulur; kota dolmuşsa ya da girdi hatalıysa anlamsız olur.
+            bool tekrarDenenebilir = hata.Tur is HataTuru.BaglantiYok or HataTuru.ZamanAsimi
+                                     or HataTuru.ServisHatasi or HataTuru.GecersizCevap;
+            HataGoster(hata.Message, tekrarDenenebilir);
         }
         catch (Exception)
         {
+            // Beklenmeyen hata: ayrıntı kullanıcıya gösterilmez ama uygulama kapanmaz.
             if (_kapaniyor) return;
-            Durum("Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.", uyari: true);
+            HataGoster("Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.", tekrarDene: true);
         }
         finally
         {
@@ -202,6 +218,7 @@ public partial class AnaForm : Form
 
         (txtKaynak.Text, txtSonuc.Text) = (txtSonuc.Text, txtKaynak.Text);
         SonucuSifirla();
+        HataTemizle();
         Durum("Diller yer değiştirdi.");
     }
 
@@ -228,6 +245,7 @@ public partial class AnaForm : Form
         txtKaynak.Clear();
         txtSonuc.Clear();
         SonucuSifirla();
+        HataTemizle();
         Durum("Hazır");
         txtKaynak.Focus();
     }
@@ -268,6 +286,23 @@ public partial class AnaForm : Form
         _iptalKaynagi?.Cancel();
         _iptalKaynagi?.Dispose();
         _seslendirici.Dispose();
+    }
+
+    // ---------- Hata gösterimi ----------
+
+    // Hata, sonuç alanının üstünde kırmızı şeritte görünür (MessageBox yok); uygunsa "Tekrar dene" düğmesi de çıkar.
+    private void HataGoster(string mesaj, bool tekrarDene)
+    {
+        lblHata.Text = mesaj;
+        btnTekrarDene.Visible = tekrarDene;
+        pnlHata.Visible = true;
+        Durum("Çeviri yapılamadı.", uyari: true);
+    }
+
+    private void HataTemizle()
+    {
+        pnlHata.Visible = false;
+        lblHata.Text = "";
     }
 
     // Durum çubuğuna mesaj yazar; uyarılar turuncu görünür.
