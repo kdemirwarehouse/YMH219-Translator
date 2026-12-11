@@ -165,27 +165,11 @@ Testler gerçek internete çıkmaz; HTTP cevapları `SahteHandler` ile, servisle
 
 Her push'ta aynı derleme ve testler GitHub Actions ile otomatik çalışır.
 
-## Bilinen sınırlamalar
+## Geliştirme notları
 
-- MyMemory anonim kullanımda günlük kota uygular; kota dolarsa DeepL anahtarı yoksa çeviri yapılamaz.
-- Çeviri kalitesi kullanılan servise bağlıdır; kısa ve bağlamsız metinlerde sonuç hatalı olabilir.
-- **Metinler çeviri için internetteki servislere gönderilir; parola, kimlik numarası gibi hassas bilgi girilmemelidir.**
-- Sesli okuma Windows'ta kurulu ses paketlerine bağlıdır; bir dil için ses yoksa varsayılan sesle okunur (Ayarlar > Zaman ve dil > Konuşma'dan ses eklenebilir).
-- Uygulama yalnızca Windows'ta çalışır.
-- Geliştirme fikirleri: ayarlar ekranı, son seçilen dillerin hatırlanması, ek servisler.
-
-## Teslim kontrol listesi
-
-- [x] Kaynak kod herkese açık GitHub reposunda (`kdemirwarehouse/YMH219-Translator`)
-- [x] README: açıklama, teknolojiler, kurulum, özellikler, mimari, hata durumları, testler, sınırlamalar
-- [ ] Ekran görüntüleri `docs/screenshots/` klasörüne eklendi (ceviri, cevrimdisi, gecmis)
-- [x] API anahtarı repoda yok (`ayarlar.local.json` ignore edilir, `ayarlar.ornek.json` şablon)
-- [x] `bin/`, `obj/`, `.vs/` repoda yok
-- [x] `dotnet build -c Release` uyarısız ve hatasız
-- [x] `dotnet test` başarılı (gerçek internete çıkmayan testler)
-- [x] Temiz bir klonlamadan derleniyor (farklı bilgisayarda çalıştırma)
-- [x] GitHub Actions CI yeşil
-- [x] Anlamlı, Türkçe commit mesajları; her özellik ayrı commit
+- Ayarlar ekranı (DeepL anahtarını ve zaman aşımını arayüzden girme)
+- Son seçilen dillerin hatırlanması
+- Ek çeviri servisleri (`ICeviriServisi` arayüzü sayesinde yeni bir sınıf eklemek yeterli)
 
 ## Öğrenci
 
