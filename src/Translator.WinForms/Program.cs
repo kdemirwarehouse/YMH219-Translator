@@ -23,7 +23,7 @@ static class Program
         var gecmis = new GecmisDeposu(GecmisDeposu.VarsayilanYol());
         gecmis.Yukle();
 
-        Application.Run(new AnaForm(servis, gecmis, new Seslendirici()));
+        Application.Run(new AnaForm(servis, gecmis, new Seslendirici(), ayarlar, CeviriServisiFabrikasi.Kur));
     }
 
     // Hatayı hata.log dosyasına yazar ve kısa bir uyarı gösterir; bu metodun kendisi asla hata fırlatmaz.

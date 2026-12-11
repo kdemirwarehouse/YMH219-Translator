@@ -171,10 +171,8 @@ partial class AyarlarFormu
         AcceptButton = btnKaydet;
         AutoScaleDimensions = new SizeF(8F, 20F);
         AutoScaleMode = AutoScaleMode.Font;
-        AutoSize = true;
-        AutoSizeMode = AutoSizeMode.GrowAndShrink;
         CancelButton = btnVazgec;
-        ClientSize = new Size(540, 330);
+        ClientSize = new Size(560, 400);
         Controls.Add(tlpAyar);
         Font = new Font("Segoe UI", 10F);
         FormBorderStyle = FormBorderStyle.FixedDialog;

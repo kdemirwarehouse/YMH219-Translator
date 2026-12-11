@@ -2,6 +2,7 @@ using System.Net.NetworkInformation;
 using Translator.Core.Hatalar;
 using Translator.Core.Metin;
 using System.Text;
+using Translator.Core.Ayarlar;
 using Translator.Core.Gecmis;
 using Translator.Core.Modeller;
 using Translator.Core.Servisler;
@@ -11,9 +12,11 @@ namespace Translator.WinForms;
 // Ana pencere: sadece arayüzle ilgilenir; çeviri, geçmiş ve ses işleri dışarıdan verilen sınıflarda yapılır.
 public partial class AnaForm : Form
 {
-    private readonly ParcaliCeviriServisi _servis;
+    private ParcaliCeviriServisi _servis;   // ayarlar değişince yeniden kurulur
     private readonly GecmisDeposu _gecmis;
     private readonly Seslendirici _seslendirici;
+    private readonly Func<UygulamaAyarlari, ParcaliCeviriServisi> _servisKur;
+    private UygulamaAyarlari _ayarlar;
 
     private CancellationTokenSource? _iptalKaynagi;   // çeviri sürerken doludur
     private CeviriSonucu? _sonSonuc;                    // ekrandaki son çeviri
@@ -21,11 +24,15 @@ public partial class AnaForm : Form
     private bool _okunuyor;
 
     // Servisleri form kendisi üretmez; Program.cs oluşturup verir.
-    public AnaForm(ParcaliCeviriServisi servis, GecmisDeposu gecmis, Seslendirici seslendirici)
+    // servisKur: ayarlar değişince servis zincirini yeniden kuran fonksiyon (Program.cs fabrikayı verir).
+    public AnaForm(ParcaliCeviriServisi servis, GecmisDeposu gecmis, Seslendirici seslendirici,
+                   UygulamaAyarlari ayarlar, Func<UygulamaAyarlari, ParcaliCeviriServisi> servisKur)
     {
         _servis = servis;
         _gecmis = gecmis;
         _seslendirici = seslendirici;
+        _ayarlar = ayarlar;
+        _servisKur = servisKur;
 
         InitializeComponent();
         DilleriDoldur();
@@ -34,13 +41,16 @@ public partial class AnaForm : Form
         GecmisiYenile();
     }
 
-    // Kaynak listesinde "Dili algıla" var, hedef listesinde yok. Varsayılan: Türkçe -> English.
+    // Kaynak listesinde "Dili algıla" var, hedef listesinde yok.
+    // Son seçilen diller ayarlardan gelir; kayıt yoksa varsayılan Türkçe -> English.
     private void DilleriDoldur()
     {
         cmbKaynak.Items.AddRange(DilListesi.Tumu.ToArray());
         cmbHedef.Items.AddRange(DilListesi.HedefDiller.ToArray());
-        cmbKaynak.SelectedItem = DilListesi.KoddanBul("tr");
-        cmbHedef.SelectedItem = DilListesi.KoddanBul("en");
+
+        Dil? kaynak = _ayarlar.SonKaynakDil == Dil.Otomatik.Kod ? Dil.Otomatik : DilListesi.KoddanBul(_ayarlar.SonKaynakDil);
+        cmbKaynak.SelectedItem = kaynak ?? DilListesi.KoddanBul("tr");
+        cmbHedef.SelectedItem = DilListesi.KoddanBul(_ayarlar.SonHedefDil) ?? DilListesi.KoddanBul("en");
     }
 
     private void OlaylariBagla()
@@ -49,6 +59,7 @@ public partial class AnaForm : Form
         btnCevir.Click += async (_, _) => await CevirAsync();
         btnIptal.Click += (_, _) => _iptalKaynagi?.Cancel();
         btnTersle.Click += (_, _) => DilleriTersle();
+        btnAyarlar.Click += (_, _) => AyarlariAc();
         btnKopyala.Click += (_, _) => SonucuKopyala();
         btnTemizle.Click += (_, _) => Temizle();
         lstAlternatifler.DoubleClick += (_, _) => AlternatifiSec();
@@ -60,7 +71,7 @@ public partial class AnaForm : Form
         tlpKaynak.SizeChanged += (_, _) => lblSayac.MaximumSize = new Size(Math.Max(100, tlpKaynak.Width - 12), 0);
         tlpSonuc.SizeChanged += (_, _) => lblBilgi.MaximumSize = new Size(Math.Max(100, tlpSonuc.Width - 12), 0);
         lvGecmis.DoubleClick += (_, _) => GecmistenYukle();
-        lvGecmis.SizeChanged += (_, _) => colMetin.Width = Math.Max(150, lvGecmis.ClientSize.Width - colTarih.Width - colDiller.Width - SystemInformation.VerticalScrollBarWidth - 4);
+        lvGecmis.SizeChanged += (_, _) => colMetin.Width = -2;
         btnGecmisSil.Click += (_, _) => SeciliGecmisiSil();
         btnGecmisiTemizle.Click += (_, _) => GecmisiTemizle();
         btnDisaAktar.Click += (_, _) => GecmisiDisaAktar();
@@ -151,6 +162,7 @@ public partial class AnaForm : Form
         btnCevir.Text = suruyor ? "Çevriliyor..." : "Çevir";
         btnIptal.Enabled = suruyor;
         btnTersle.Enabled = !suruyor;
+        btnAyarlar.Enabled = !suruyor;
         progressDurum.Visible = suruyor;
 
         if (!suruyor) return;
@@ -199,6 +211,35 @@ public partial class AnaForm : Form
         lblBilgi.Text = bilgi.ToString();
 
         Durum("Çeviri tamamlandı.");
+    }
+
+    // ---------- Ayarlar ve son diller ----------
+
+    // Ayar penceresini açar; Kaydet'e basılırsa ayarlar dosyaya yazılır ve servis zinciri hemen yenilenir.
+    private void AyarlariAc()
+    {
+        using var pencere = new AyarlarFormu(_ayarlar);
+        if (pencere.ShowDialog(this) != DialogResult.OK) return;
+
+        _ayarlar = pencere.Sonuc;
+        _servis = _servisKur(_ayarlar);   // yeni anahtar / adres / zaman aşımı ile zincir yeniden kurulur
+
+        if (AyarOkuyucu.Kaydet(_ayarlar))
+            Durum("Ayarlar kaydedildi.");
+        else
+            Durum("Ayarlar bu oturum için uygulandı ama dosyaya yazılamadı.", uyari: true);
+    }
+
+    // Kapanırken seçili diller ayarlara yazılır (değişmişse); yazılamazsa sessizce geçilir.
+    private void SonDilleriKaydet()
+    {
+        string kaynak = ((Dil)cmbKaynak.SelectedItem!).Kod;
+        string hedef = ((Dil)cmbHedef.SelectedItem!).Kod;
+        if (kaynak == _ayarlar.SonKaynakDil && hedef == _ayarlar.SonHedefDil) return;
+
+        _ayarlar.SonKaynakDil = kaynak;
+        _ayarlar.SonHedefDil = hedef;
+        AyarOkuyucu.Kaydet(_ayarlar);
     }
 
     // ---------- Diğer butonlar ----------
@@ -292,6 +333,7 @@ public partial class AnaForm : Form
     private void AnaForm_FormClosing(object? sender, FormClosingEventArgs e)
     {
         _kapaniyor = true;
+        SonDilleriKaydet();
         _iptalKaynagi?.Cancel();
         _iptalKaynagi?.Dispose();
         _seslendirici.Dispose();

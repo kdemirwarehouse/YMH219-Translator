@@ -23,6 +23,7 @@ partial class AnaForm
         cmbKaynak = new ComboBox();
         btnTersle = new Button();
         cmbHedef = new ComboBox();
+        btnAyarlar = new Button();
         tlpOrta = new TableLayoutPanel();
         tlpKaynak = new TableLayoutPanel();
         txtKaynak = new TextBox();
@@ -88,13 +89,15 @@ partial class AnaForm
         // tlpUst: [kaynak dil] [⇄] [hedef dil]
         //
         tlpUst.AutoSize = true;
-        tlpUst.ColumnCount = 3;
+        tlpUst.ColumnCount = 4;
         tlpUst.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         tlpUst.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         tlpUst.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpUst.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         tlpUst.Controls.Add(cmbKaynak, 0, 0);
         tlpUst.Controls.Add(btnTersle, 1, 0);
         tlpUst.Controls.Add(cmbHedef, 2, 0);
+        tlpUst.Controls.Add(btnAyarlar, 3, 0);
         tlpUst.Dock = DockStyle.Fill;
         tlpUst.Name = "tlpUst";
         tlpUst.RowCount = 1;
@@ -122,6 +125,16 @@ partial class AnaForm
         cmbHedef.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbHedef.Name = "cmbHedef";
         cmbHedef.TabIndex = 2;
+        //
+        // btnAyarlar
+        //
+        btnAyarlar.Anchor = AnchorStyles.None;
+        btnAyarlar.AutoSize = true;
+        btnAyarlar.MinimumSize = new Size(110, 32);
+        btnAyarlar.Name = "btnAyarlar";
+        btnAyarlar.TabIndex = 15;
+        btnAyarlar.Text = "⚙ Ayarlar";
+        btnAyarlar.UseVisualStyleBackColor = true;
         //
         // tlpOrta: sol kaynak metin, sağ sonuç
         //
@@ -449,6 +462,7 @@ partial class AnaForm
     private ComboBox cmbKaynak;
     private Button btnTersle;
     private ComboBox cmbHedef;
+    private Button btnAyarlar;
     private TableLayoutPanel tlpOrta;
     private TableLayoutPanel tlpKaynak;
     private TextBox txtKaynak;
