@@ -1,15 +1,23 @@
+using Translator.Core.Ayarlar;
+using Translator.Core.Gecmis;
+using Translator.Core.Servisler;
+
 namespace Translator.WinForms;
 
 static class Program
 {
-    /// <summary>
-    ///  The main entry point for the application.
-    /// </summary>
     [STAThread]
     static void Main()
     {
-        // // Uygulama yapılandırması (DPI, varsayılan yazı tipi) başlatılır.
+        // Uygulama yapılandırması (DPI, varsayılan yazı tipi) başlatılır.
         ApplicationConfiguration.Initialize();
-        Application.Run(new AnaForm());
-    }    
+
+        // Bağımlılıklar burada kurulup forma verilir.
+        var ayarlar = AyarOkuyucu.Oku();
+        var servis = CeviriServisiFabrikasi.Kur(ayarlar);
+        var gecmis = new GecmisDeposu(GecmisDeposu.VarsayilanYol());
+        gecmis.Yukle();
+
+        Application.Run(new AnaForm(servis, gecmis, new Seslendirici()));
+    }
 }
