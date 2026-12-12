@@ -158,6 +158,11 @@ Hata mesajları sonuç alanının üstünde kırmızı şeritte gösterilir (Mes
 |---|---|---|
 | ![Çeviri](docs/screenshots/ceviri.png) | ![Çevrimdışı](docs/screenshots/cevrimdisi.png) | ![Geçmiş](docs/screenshots/gecmis.png) |
 
+**Uzun metin (500 bayt sınırı aşılıyor):** 10.311 baytlık metin 29 parçaya bölünüp sırayla çevriliyor. İstek sürerken arayüz donmuyor, İptal butonu aktif, ilerleme durum çubuğunda görünüyor.
+
+
+![Uzun metin parça parça çevriliyor](docs/screenshots/uzun-metin.png)
+
 ## Testler
 
 ```
